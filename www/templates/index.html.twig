@@ -1,0 +1,97 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Catalogue des manuscrits{% endblock %}
+
+{% block content %}
+
+    <h1>Catalogue des manuscrits de Clermont Auvergne Métropole</h1>
+
+    <p>
+        <a href="create.php">+ Ajouter un manuscrit</a>
+    </p>
+
+    {# Formulaire de recherche #}
+    <form action="app.php" method="get">
+        <label for="q">Rechercher un manuscrit :</label>
+
+        <input
+                type="search"
+                id="q"
+                name="q"
+                value="{{ search }}"
+                placeholder="Titre ou auteur"
+        >
+
+        <button type="submit">Rechercher</button>
+
+        <a href="app.php">Réinitialiser</a>
+    </form>
+
+    <p>
+        {{ total }} résultat(s)
+        {% if search %}
+            pour « {{ search }} »
+        {% endif %}
+    </p>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Référence</th>
+            <th>Titre</th>
+            <th>Auteur</th>
+            <th>Cote</th>
+            <th>Siècle</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for document in list %}
+            <tr>
+                <td>{{ document.objectid|default('—') }}</td>
+                <td>{{ document.titre|default('Sans titre') }}</td>
+                <td>{{ document.auteur|default('Non renseigné') }}</td>
+                <td>{{ document.cote|default('—') }}</td>
+                <td>{{ document.siecle|default('—') }}</td>
+                <td>
+                    <a href="get.php?id={{ document._id }}">Voir</a>
+                    |
+                    <a href="edit.php?id={{ document._id }}">Éditer</a>
+                    |
+                    <a
+                            href="delete.php?id={{ document._id }}"
+                            onclick="return confirm('Supprimer ce manuscrit ?');"
+                    >Supprimer</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="6">Aucun manuscrit trouvé.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {# Navigation entre les pages #}
+    {% if totalPages > 1 %}
+        <nav aria-label="Pagination">
+            {% if page > 1 %}
+                <a href="app.php?q={{ search|url_encode }}&page={{ page - 1 }}">
+                    &laquo; Précédent
+                </a>
+            {% endif %}
+
+            <span>
+            Page {{ page }} / {{ totalPages }}
+        </span>
+
+            {% if page < totalPages %}
+                <a href="app.php?q={{ search|url_encode }}&page={{ page + 1 }}">
+                    Suivant &raquo;
+                </a>
+            {% endif %}
+        </nav>
+    {% endif %}
+
+{% endblock %}

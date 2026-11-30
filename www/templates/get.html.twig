@@ -1,0 +1,48 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Détail du manuscrit{% endblock %}
+
+{% block content %}
+
+    <p>&larr;&nbsp;<a href="app.php">Retourner à la liste</a></p>
+
+    {% if error %}
+        <h1>Erreur</h1>
+        <p>{{ error }}</p>
+    {% elseif entity %}
+        <h1>{{ entity.titre|default('Sans titre') }}</h1>
+
+        <table>
+            <tr>
+                <th>Référence</th>
+                <td>{{ entity.objectid|default('—') }}</td>
+            </tr>
+            <tr>
+                <th>Titre</th>
+                <td>{{ entity.titre|default('—') }}</td>
+            </tr>
+            <tr>
+                <th>Auteur</th>
+                <td>{{ entity.auteur|default('Non renseigné') }}</td>
+            </tr>
+            <tr>
+                <th>Cote</th>
+                <td>{{ entity.cote|default('—') }}</td>
+            </tr>
+            <tr>
+                <th>Langue</th>
+                <td>{{ entity.langue|default('—') }}</td>
+            </tr>
+            <tr>
+                <th>Siècle</th>
+                <td>{{ entity.siecle|default('—') }}</td>
+            </tr>
+            <tr>
+                <th>Édition</th>
+                <td>{{ entity.edition|default('—') }}</td>
+            </tr>
+        </table>
+
+    {% endif %}
+
+{% endblock %}

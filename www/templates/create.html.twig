@@ -1,0 +1,85 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Création d'un manuscrit{% endblock %}
+
+{% block content %}
+
+        <p>&larr;&nbsp;<a href="app.php">Retourner à la liste</a></p>
+
+        <h1>Ajouter un manuscrit</h1>
+
+        {% if error is defined %}
+                <p style="color: red;">{{ error }}</p>
+        {% endif %}
+
+        <form action="create.php" method="post">
+
+                <p>
+                        <label for="titre">Titre :</label><br>
+                        <input
+                                type="text"
+                                id="titre"
+                                name="titre"
+                                size="100"
+                                value="{{ form.titre|default('') }}"
+                                required
+                        >
+                </p>
+
+                <p>
+                        <label for="auteur">Auteur :</label><br>
+                        <input
+                                type="text"
+                                id="auteur"
+                                name="auteur"
+                                size="50"
+                                value="{{ form.auteur|default('') }}"
+                        >
+                </p>
+
+                <p>
+                        <label for="siecle">Siècle :</label><br>
+                        <input
+                                type="number"
+                                id="siecle"
+                                name="siecle"
+                                value="{{ form.siecle|default('') }}"
+                        >
+                </p>
+
+                <p>
+                        <label for="cote">Cote :</label><br>
+                        <input
+                                type="text"
+                                id="cote"
+                                name="cote"
+                                value="{{ form.cote|default('') }}"
+                        >
+                </p>
+
+                <p>
+                        <label for="langue">Langue :</label><br>
+                        <input
+                                type="text"
+                                id="langue"
+                                name="langue"
+                                value="{{ form.langue|default('') }}"
+                        >
+                </p>
+
+                <p>
+                        <label for="edition">Édition :</label><br>
+                        <input
+                                type="text"
+                                id="edition"
+                                name="edition"
+                                size="100"
+                                value="{{ form.edition|default('') }}"
+                        >
+                </p>
+
+                <button type="submit">Ajouter</button>
+
+        </form>
+
+{% endblock %}

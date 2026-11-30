@@ -1,0 +1,5 @@
+/www/.env
+/www/vendor/
+/www/var/cache/
+/www/var/log/*
+!/www/var/log/.gitkeep

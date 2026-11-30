@@ -1,0 +1,62 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Modification d'un manuscrit{% endblock %}
+
+{% block content %}
+
+        <p>&larr;&nbsp;<a href="app.php">Retourner à la liste</a></p>
+
+        {% if error %}
+                <h1>Erreur</h1>
+                <p>{{ error }}</p>
+        {% elseif entity %}
+
+                <h1>Modifier un manuscrit</h1>
+
+                <form action="update.php" method="post">
+
+                        <input type="hidden" name="id" value="{{ entity._id }}">
+
+                        <p>
+                                <label for="titre">Titre :</label><br>
+                                <input type="text" id="titre" name="titre"
+                                       value="{{ entity.titre|default('') }}" size="100" required>
+                        </p>
+
+                        <p>
+                                <label for="auteur">Auteur :</label><br>
+                                <input type="text" id="auteur" name="auteur"
+                                       value="{{ entity.auteur|default('') }}" size="50">
+                        </p>
+
+                        <p>
+                                <label for="siecle">Siècle :</label><br>
+                                <input type="number" id="siecle" name="siecle"
+                                       value="{{ entity.siecle|default('') }}">
+                        </p>
+
+                        <p>
+                                <label for="cote">Cote :</label><br>
+                                <input type="text" id="cote" name="cote"
+                                       value="{{ entity.cote|default('') }}">
+                        </p>
+
+                        <p>
+                                <label for="langue">Langue :</label><br>
+                                <input type="text" id="langue" name="langue"
+                                       value="{{ entity.langue|default('') }}">
+                        </p>
+
+                        <p>
+                                <label for="edition">Édition :</label><br>
+                                <input type="text" id="edition" name="edition"
+                                       value="{{ entity.edition|default('') }}" size="100">
+                        </p>
+
+                        <button type="submit">Enregistrer les modifications</button>
+
+                </form>
+
+        {% endif %}
+
+{% endblock %}
