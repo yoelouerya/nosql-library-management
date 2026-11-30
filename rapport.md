@@ -1,6 +1,6 @@
 # Catalogue de manuscrits de Clermont Auvergne Métropole
 
-**Rapport des trois travaux pratiques de Big Data · ISIMA**
+**Rapport du projet Big Data · ISIMA**
 
 **Nom** — Youness EL OUERYAGHELY  
 **Enseignant** — Lionel ANTRAIGUE
@@ -8,7 +8,7 @@
 
 ## Introduction
 
-Comment permettre à un lecteur de retrouver un manuscrit dont il ne connaît qu’un mot du titre ou le nom de l’auteur, tout en donnant au gestionnaire les moyens de corriger la notice ? Les trois TP répondent à cette question sur un même catalogue. Le premier construit l’application de gestion autour de MongoDB. Le deuxième mesure l’intérêt d’un cache Redis sur les pages fréquemment consultées. Le troisième ajoute un index Elasticsearch pour rechercher les titres et les auteurs, y compris lorsque la saisie comporte une faute.
+Comment permettre à un lecteur de retrouver un manuscrit dont il ne connaît qu’un mot du titre ou le nom de l’auteur, tout en donnant au gestionnaire les moyens de corriger la notice ? Ce projet répond à cette question sur un même catalogue. La première phase construit l’application de gestion autour de MongoDB. La deuxième mesure l’intérêt d’un cache Redis sur les pages fréquemment consultées. La troisième ajoute un index Elasticsearch pour rechercher les titres et les auteurs, y compris lorsque la saisie comporte une faute.
 
 L’application utilise PHP pour traiter les requêtes et Twig pour produire les pages HTML. Docker Compose relie les services. MongoDB conserve la notice complète, Redis mémorise temporairement une page de résultats et Elasticsearch conserve les champs nécessaires à la recherche. L’identifiant MongoDB relie chaque résultat de recherche à la fiche affichée.
 
@@ -18,7 +18,7 @@ Le navigateur accède à l’application par le port `8080` de la machine. Docke
 
 Cette distinction entre machine hôte et conteneur intervient à plusieurs reprises. Le navigateur ouvre Kibana sur `localhost:5601`, alors que le client PHP joint Elasticsearch sur le réseau Docker par le nom `tpmongo-elasticsearch`. Depuis PHP, `localhost` désigne le conteneur PHP lui-même.
 
-## TP 1 — Administrer les manuscrits avec MongoDB
+## Phase 1 — Administrer les manuscrits avec MongoDB
 
 ### Du fichier ouvert à la notice consultable
 
@@ -42,7 +42,7 @@ L’application traite l’identifiant transmis dans l’URL sous forme de chaî
 | Corriger une notice | `edit.php`, puis `update.php` | Lecture de la fiche, puis `updateOne` avec `$set` |
 | Supprimer une notice | `delete.php` | `deleteOne` sur le champ `_id` |
 
-Le catalogue affiche dix notices par page. Dans la version du TP 1, PHP compte les documents correspondant au filtre, puis applique un tri par titre et par identifiant avant la pagination. Le formulaire transmet la recherche dans le paramètre GET `q`. Une expression régulière insensible à la casse cherche la chaîne dans plusieurs champs, dont le titre, l’auteur et la cote. Cette première version retrouve une chaîne présente dans une notice, mais une lettre manquante peut suffire à faire disparaître le résultat.
+Le catalogue affiche dix notices par page. PHP compte les documents correspondant au filtre, puis applique un tri par titre et par identifiant avant la pagination. Le formulaire transmet la recherche dans le paramètre GET `q`. Une expression régulière insensible à la casse cherche la chaîne dans plusieurs champs, dont le titre, l’auteur et la cote. Cette première version retrouve une chaîne présente dans une notice, mais une lettre manquante peut suffire à faire disparaître le résultat.
 
 **Exemple de mise à jour.** Lorsqu’un gestionnaire corrige la cote, `edit.php` charge d’abord les valeurs de la notice dans le formulaire. À la validation, `update.php` contrôle l’identifiant et le titre, puis transmet les champs modifiables à `$set`. Les autres propriétés issues de l’import restent présentes. Le code distingue deux cas d’erreur : une saisie invalide reçoit le statut HTTP 400, tandis qu’un identifiant de forme valide qui ne correspond à aucune notice reçoit le statut 404. Après une mise à jour réussie, le navigateur est redirigé vers la liste.
 
@@ -55,7 +55,7 @@ Le catalogue affiche dix notices par page. Dans la version du TP 1, PHP compte l
 > **2 — Résultat dans l’application.**
 ![localhost](captures/8080.png)
 > 
-## TP 2 — Mesurer l’effet d’un cache Redis
+##  Phase 2 — Mesurer l’effet d’un cache Redis
 
 ### Choix des données à mettre en cache
 
@@ -71,11 +71,11 @@ Pour la liste, la durée de vie passée à la fonction est de **60 secondes**. D
 
 Prenons deux visites successives de `app.php?page=2`. Avec le cache désactivé, chacune déclenche un comptage et une lecture dans MongoDB. Avec le cache activé et une clé encore absente, la première visite effectue ces mêmes opérations, puis enregistre en une seule valeur les dix notices, le numéro de page, le nombre total de résultats et le nombre de pages. Lors de la seconde visite, PHP décode cette valeur et la transmet à Twig. Le lecteur obtient ainsi la liste et le total calculés au même instant.
 
-Dans le code du TP 2, la clé commence par `tp:manuscrits:liste:`, suivie de l’empreinte SHA-256 du texte recherché et du numéro de page. Une visite de la page 1 ne peut donc pas remplir la clé de la page 2. Le délai de 60 secondes s’applique à partir de l’écriture de la clé. Pour observer le mécanisme, on peut ouvrir la même page deux fois, relever sa clé dans Redis Commander et vérifier avec `TTL <clé>` que le temps restant continue de décroître lors de la deuxième lecture.
+Dans le code, la clé commence par `tp:manuscrits:liste:`, suivie de l’empreinte SHA-256 du texte recherché et du numéro de page. Une visite de la page 1 ne peut donc pas remplir la clé de la page 2. Le délai de 60 secondes s’applique à partir de l’écriture de la clé. Pour observer le mécanisme, on peut ouvrir la même page deux fois, relever sa clé dans Redis Commander et vérifier avec `TTL <clé>` que le temps restant continue de décroître lors de la deuxième lecture.
 
 ### Protocole et résultats k6
 
-Les deux essais du TP 2 utilisent le même script, `k6/load_test.js`, avec **5 utilisateurs virtuels pendant 30 secondes**. Chaque utilisateur ouvre la liste, sa deuxième page, puis une fiche. Une itération sur cinq, il crée une notice de test, la recherche et la supprime. Une pause d’une seconde sépare les itérations. La métrique personnalisée `liste_duree` mesure spécifiquement les deux pages de liste. La métrique `http_req_duration` couvre toutes les requêtes HTTP du scénario. Les mesures sont envoyées à InfluxDB pour leur consultation dans Grafana.
+Les deux essais du projet utilisent le même script, `k6/load_test.js`, avec **5 utilisateurs virtuels pendant 30 secondes**. Chaque utilisateur ouvre la liste, sa deuxième page, puis une fiche. Une itération sur cinq, il crée une notice de test, la recherche et la supprime. Une pause d’une seconde sépare les itérations. La métrique personnalisée `liste_duree` mesure spécifiquement les deux pages de liste. La métrique `http_req_duration` couvre toutes les requêtes HTTP du scénario. Les mesures sont envoyées à InfluxDB pour leur consultation dans Grafana.
 
 | Indicateur k6 | Sans cache | Avec cache |
 |---|---:|---:|
@@ -94,12 +94,12 @@ Sur les pages mises en cache, le temps moyen diminue de **1,68 ms**, soit **11,7
 
 **Lecture des mesures.** Un 95e percentile de 27,85 ms signifie qu’environ 95 % des requêtes de liste de l’essai avec cache se terminent dans ce délai. La médiane descend de 12,18 à 9,50 ms, ce qui montre que l’écart concerne également une visite ordinaire. Le débit global évolue peu, de 17,09 à 17,16 requêtes par seconde. Avec cinq utilisateurs et une pause d’une seconde entre deux parcours, un gain de quelques millisecondes sur une page pèse peu sur le nombre d’itérations terminées.
 
-Les 670 vérifications apportent une information complémentaire aux durées. Par exemple, le scénario contrôle la redirection après création, recherche le titre de test dans la page reçue et en extrait un identifiant avant d’appeler la suppression. Les deux journaux correspondent au scénario du TP Redis, à l’époque où la recherche consultait directement MongoDB. Rejouer le même parcours sur le TP 3 suppose que la notice nouvellement créée soit aussi indexée avant sa recherche.
+Les 670 vérifications apportent une information complémentaire aux durées. Par exemple, le scénario contrôle la redirection après création, recherche le titre de test dans la page reçue et en extrait un identifiant avant d’appeler la suppression. Les deux journaux correspondent au scénario du Redis, à l’époque où la recherche consultait directement MongoDB.
 
 > **5 — Scénario k6.** 
 > ![ks](captures/k6.png)
 
-## TP 3 — Rechercher par titre ou par auteur avec Elasticsearch
+## Phase 3 — Rechercher par titre ou par auteur avec Elasticsearch
 
 ### Connexion et indexation
 
@@ -155,6 +155,6 @@ Pour interpréter les essais, il faut distinguer la variation grammaticale de la
 
 ## Conclusion
 
-Ces TP montrent trois façons complémentaires de représenter une même notice. MongoDB porte les données modifiables du catalogue. Redis conserve, pendant une minute, une réponse déjà calculée. Elasticsearch organise les titres et les auteurs pour retrouver puis classer les manuscrits. Leur articulation repose sur deux choix concrets : une clé de cache qui distingue recherche et page, et un identifiant partagé qui permet de revenir du résultat de recherche à la notice complète.
+Ce projet montre trois façons complémentaires de représenter une même notice. MongoDB porte les données modifiables du catalogue. Redis conserve, pendant une minute, une réponse déjà calculée. Elasticsearch organise les titres et les auteurs pour retrouver puis classer les manuscrits. Leur articulation repose sur deux choix concrets : une clé de cache qui distingue recherche et page, et un identifiant partagé qui permet de revenir du résultat de recherche à la notice complète.
 
 Les mesures k6 montrent pourquoi il faut observer la page dont on cherche à améliorer la performance : le gain de 11,7 % sur la durée moyenne des listes coexiste avec une hausse du 95e percentile global. Le travail sur Elasticsearch met en évidence une autre contrainte, celle de la fraîcheur des données. L’indexation par script reflète l’état de MongoDB au moment de son exécution. Une notice créée ou corrigée doit être indexée pour que sa nouvelle version soit recherchable, et une suppression dans MongoDB demande aussi une suppression dans l’index. Ce sont les opérations à synchroniser si le catalogue doit ensuite évoluer en continu.
