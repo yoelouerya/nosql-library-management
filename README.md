@@ -11,4 +11,4 @@ Lancement des tests :
 docker compose up -d
 docker compose run k6 run /scripts/load_test.js
 ```
-Pour plus d'informations voir le rapport
+Pour plus d'informations voir le rapport (rapport.md)
